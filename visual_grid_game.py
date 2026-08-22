@@ -2,7 +2,7 @@
 import random
 import tkinter as tk
 
-from agent import SimpleReflexAgent, ModalBasedAgent
+from agent import SimpleReflexAgent, ModelBasedAgent, SearchAgent
 
 
 class VisualGridHuntGame:
@@ -89,7 +89,11 @@ class VisualGridHuntGame:
 
         return {
             "wall_ahead": wall_ahead,
-            "food_here": food_here
+            "food_here": food_here,
+            "agent_pos": tuple(self.agent_pos),
+            "grid_size": (self.width, self.height),
+            "walls": list(self.walls),
+            "all_food": list(self.food_positions)
         }
 
     def execute_action(self, action: str):
@@ -153,7 +157,8 @@ class GridGameGUI:
                                       custom_walls=walls)
 
         # self.agent = SimpleReflexAgent()   Using the Simple reflex agent
-        self.agent = ModalBasedAgent() # Using the Model based agent
+        # self.agent = ModalBasedAgent() # Using the Model based agent
+        self.agent = SearchAgent()
 
         # Dynamically calculate cell size so the total canvas fits nicely within a 600x600 window ceiling
         max_canvas_dim = 600
