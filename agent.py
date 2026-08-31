@@ -1,6 +1,7 @@
 import random
 from collections import deque
 import heapq
+import math
 
 
 # agent.py
@@ -99,7 +100,22 @@ class SearchAgent:
 
     def __init__(self):
         self.plan = []
-        self.active_algo = "BFS"  # Change to "DFS" or "UCS" to compare
+        self.active_algo = "AStar"  # Change to "DFS" or "UCS" to compare
+
+
+    def manhattan_distance(self, pos, goal):
+        x1, y1 = pos
+        x2, y2 = goal
+
+        return abs(x1 - x2) + abs(y1 - y2)
+
+    
+    def euclidean_distance(self, pos, goal):
+
+        x1, y1 = pos
+        x2, y2 = goal
+
+        return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
 
     def sense_and_act(self, percept: dict) -> str:
         # If a plan already exists, execute the next action
@@ -128,6 +144,13 @@ class SearchAgent:
             self.plan = self.dfs_search(start_pos, goal_pos, walls, grid_size)
         elif self.active_algo == "UCS":
             self.plan = self.ucs_search(start_pos, goal_pos, walls, grid_size)
+        elif self.active_algo == "AStar":
+            self.plan = self.astar_search(
+                start_pos,
+                goal_pos,
+                walls,
+                grid_size
+            )
         else:
             self.plan = self.bfs_search(start_pos, goal_pos, walls, grid_size)
 
@@ -246,3 +269,106 @@ class SearchAgent:
                     heapq.heappush(frontier, (new_cost, next_pos, path + [action]))
 
         return []
+
+
+    def astar_search(self, start_pos, goal_pos, walls, grid_size, heuristic_type='manhattan'):
+        """
+        A* Search.
+        Uses f(n) = g(n) + h(n).
+        """
+
+        start_pos = tuple(start_pos)
+        goal_pos = tuple(goal_pos)
+
+        # Priority queue
+        frontier = []
+
+        # Calculate heuristic for the starting position
+        if heuristic_type == 'manhattan':
+            h_cost = self.manhattan_distance(start_pos, goal_pos)
+        elif heuristic_type == 'euclidean':
+            h_cost = self.euclidean_distance(start_pos, goal_pos)
+        else:
+            h_cost = self.manhattan_distance(start_pos, goal_pos)
+
+        # Starting node:
+        # f_cost = g_cost + h_cost
+        g_cost = 0
+        f_cost = g_cost + h_cost
+
+        heapq.heappush(
+            frontier,
+            (f_cost, g_cost, start_pos, [])
+        )
+
+        # Keep track of already reached states
+        reached_states = set()
+
+        while frontier:
+            # Get the node with the lowest f_cost
+            f_cost, g_cost, current_pos, path_taken = heapq.heappop(frontier)
+
+            # Goal test
+            if current_pos == goal_pos:
+                return path_taken
+
+            # Skip states that have already been reached
+            if current_pos in reached_states:
+                continue
+
+            reached_states.add(current_pos)
+
+            # Expand the current node
+            for action, next_pos in self.get_neighbors(
+                current_pos,
+                walls,
+                grid_size
+            ):
+                if next_pos not in reached_states:
+
+                    # Calculate new path cost g(n)
+                    new_g_cost = g_cost + 1
+
+                    # Calculate heuristic h(n)
+                    if heuristic_type == 'manhattan':
+                        new_h_cost = self.manhattan_distance(
+                            next_pos,
+                            goal_pos
+                        )
+                    elif heuristic_type == 'euclidean':
+                        new_h_cost = self.euclidean_distance(
+                            next_pos,
+                            goal_pos
+                        )
+                    else:
+                        new_h_cost = self.manhattan_distance(
+                            next_pos,
+                            goal_pos
+                        )
+
+                    # Calculate f(n) = g(n) + h(n)
+                    new_f_cost = new_g_cost + new_h_cost
+
+                    # Add the new node to the priority queue
+                    heapq.heappush(
+                        frontier,
+                        (
+                            new_f_cost,
+                            new_g_cost,
+                            next_pos,
+                            path_taken + [action]
+                        )
+                    )
+
+        # No path found
+        return []
+
+
+if __name__ == "__main__":
+    agent = SearchAgent()
+
+    start = (0, 0)
+    goal = (3, 4)
+
+    print("Manhattan Distance:", agent.manhattan_distance(start, goal))
+    print("Euclidean Distance:", agent.euclidean_distance(start, goal))
